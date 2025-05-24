@@ -438,3 +438,23 @@ sys_pipe(void)
 	fd[1] = fd1;
 	return 0;
 }
+
+int sys_shm_open(void){
+	cprintf("Opening...");
+	return 0;
+}
+
+int sys_shm_map(void){
+	cprintf("Mapping...");
+	return 0;
+}
+
+int sys_shm_trunc(void){
+	cprintf("Truncing...");
+	return 0;
+}
+
+int sys_shm_close(void){
+	cprintf("Closing...");
+	return 0;
+}

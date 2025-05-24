@@ -248,6 +248,8 @@ main(int argc, char *argv[])
 	if(test5()) goto ex;
 	if(test6()) goto ex;
 
+
+
 ex:
 	exit();
 }
