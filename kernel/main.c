@@ -5,6 +5,7 @@
 #include "mmu.h"
 #include "proc.h"
 #include "x86.h"
+#include "shm.h"
 
 static void startothers(void);
 static void mpmain(void)  __attribute__((noreturn));
@@ -27,6 +28,7 @@ main(void)
 	consoleinit();   // console hardware
 	uartinit();      // serial port
 	pinit();         // process table
+	shm_init();
 	tvinit();        // trap vectors
 	binit();         // buffer cache
 	fileinit();      // file table

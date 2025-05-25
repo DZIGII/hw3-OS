@@ -12,6 +12,7 @@
 #include "fs.h"
 #include "file.h"
 #include "fcntl.h"
+#include "shm.h"
 
 // Fetch the nth word-sized system call argument as a file descriptor
 // and return both the descriptor and the corresponding struct file.
@@ -440,21 +441,40 @@ sys_pipe(void)
 }
 
 int sys_shm_open(void){
-	cprintf("Opening...");
-	return 0;
+	char *name;
+	if (argstr(0, &name) < 0) return -1;
+	return shm_open(name);
 }
 
 int sys_shm_map(void){
-	cprintf("Mapping...");
-	return 0;
+	int id, flags;
+	uint64 va;
+
+	if (argint(0, &id) < 0)
+		return -1;
+	if (argint(1, (int*)&va) < 0)
+		return -1;
+	if (argint(2, &flags) < 0)
+		return -1;
+
+	void *newAddr;
+	int ret_val = shm_map(id, &newAddr, flags);
+
+	if (ret_val != 0 || (copyout(myproc()->pgdir, va, (char *)&newAddr, sizeof(newAddr)) < 0))
+		return -1;
+
 }
 
 int sys_shm_trunc(void){
-	cprintf("Truncing...");
-	return 0;
+	int id, size;
+	if (argint(0, &id) < 0) return -1;
+	if (argint(1, &size) < 0) return -1;
+	return shm_trunc(id, size);
 }
 
 int sys_shm_close(void){
-	cprintf("Closing...");
-	return 0;
+	int id;
+	if (argint(0, &id) < 0) return -1;
+	return shm_close(id);
 }
+

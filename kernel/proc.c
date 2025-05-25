@@ -5,6 +5,9 @@
 #include "x86.h"
 #include "proc.h"
 #include "spinlock.h"
+#include "shm.h"
+#include "vm.h"
+#include "memlayout.h"
 
 struct {
 	struct spinlock lock;
@@ -112,6 +115,13 @@ found:
 	memset(p->context, 0, sizeof *p->context);
 	p->context->eip = (uint)forkret;
 
+	for (int i = 0;i < SHM_MAX; i++)
+	{
+		p->virtualAddrs[i] = (void*) -1;
+	}
+	p->procRfc = 0;
+	p->nextAddr = (void *) (KERNBASE / 2);
+
 	return p;
 }
 
@@ -209,6 +219,32 @@ fork(void)
 
 	safestrcpy(np->name, curproc->name, sizeof(curproc->name));
 
+
+
+
+	np->procRfc= curproc->procRfc;
+
+	for (int i = 0; i < SHM_MAX; i++){
+
+		if ((int)curproc->virtualAddrs[i] != -1) {
+			np->virtualAddrs[i]=curproc->virtualAddrs[i];
+		}
+		if ((int)np->virtualAddrs[i] >= 0){
+			shmFiz[i].refCnt++;
+		}
+		if ((int)curproc->virtualAddrs[i]>0){
+			int pgcount= shmFiz[i].size / PGSIZE;
+			for (int j = 0; j < pgcount; j++){
+				pte_t *pte = walkpgdir(curproc->pgdir, curproc->virtualAddrs[i], 0);
+				int flags =*pte & (PTE_P | PTE_U | PTE_W);
+				mappages(np->pgdir, np->virtualAddrs[i] + j * PGSIZE, PGSIZE, (uint)V2P(shmFiz[i].addrMap[j]), flags);
+
+			}
+			np->virtualAddrs[i] = np->nextAddr;
+			np->nextAddr += pgcount*PGSIZE;
+		}
+	}
+	np->procRfc = curproc->procRfc;
 	pid = np->pid;
 
 	acquire(&ptable.lock);
@@ -229,6 +265,12 @@ exit(void)
 	struct proc *curproc = myproc();
 	struct proc *p;
 	int fd;
+
+	for (int i = 0;i < SHM_MAX; i++){
+		if ((int)curproc->virtualAddrs[i]>=0){
+			shm_close(i);
+		}
+	}
 
 	if(curproc == initproc)
 		panic("init exiting");

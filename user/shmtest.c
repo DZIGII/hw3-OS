@@ -8,7 +8,7 @@ int test1(void)
 	printf("\nstarting test 1\n");
 	if(fork())
 	{
-		int fd = shm_open("/test1"); // so that it stays alive
+		int fd = shm_open("/test1");
 		wait();
 		int size = shm_trunc(fd, 400);
 		int *p;
@@ -32,7 +32,9 @@ int test1(void)
 		int size = shm_trunc(fd, 400);
 		int *p;
 		shm_map(fd, (void **) &p, O_RDWR);
+
 		p[0] = 42;
+		//printf("p0 = %d p1 = %d\n", p[0], p[1]);
 		shm_close(fd);
 	}
 	else
@@ -41,7 +43,18 @@ int test1(void)
 		int size = shm_trunc(fd, 400);
 		int *p;
 		shm_map(fd, (void **) &p, O_RDWR);
+
 		p[1] = 42;
+		shm_close(fd);
+
+		fd = shm_open("/test1");
+		size = shm_trunc(fd, 400);
+		int *p1;
+		shm_map(fd, (void **) &p1, O_RDWR);
+
+		p[0] = 42;
+
+		//printf("p0 = %d p1 = %d\n", p[0], p[1]);
 		shm_close(fd);
 	}
 	return 1;
@@ -111,7 +124,7 @@ int test3(void)
 
 	printf("Triggering trap 14!\n");
 	p[1] = 42;
-	shm_close(fd); //this doesent get called, cleanup elsewhere on crash
+	shm_close(fd);
 	unlink("/shm_test3");
 	return 1;
 }
