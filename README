@@ -1,49 +1,14 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/68xOXFe_)
-xv6 is a re-implementation of Dennis Ritchie's and Ken Thompson's Unix
-Version 6 (v6).  xv6 loosely follows the structure and style of v6,
-but is implemented for a modern x86-based multiprocessor using ANSI C.
-
-ACKNOWLEDGMENTS
-
-xv6 is inspired by John Lions's Commentary on UNIX 6th Edition (Peer
-to Peer Communications; ISBN: 1-57398-013-7; 1st edition (June 14,
-2000)). See also https://pdos.csail.mit.edu/6.828/, which
-provides pointers to on-line resources for v6.
-
-xv6 borrows code from the following sources:
-    JOS (asm.h, elf.h, mmu.h, bootasm.S, ide.c, console.c, and others)
-    Plan 9 (entryother.S, mp.h, mp.c, lapic.c)
-    FreeBSD (ioapic.c)
-    NetBSD (console.c)
-
-The following people have made contributions: Russ Cox (context switching,
-locking), Cliff Frey (MP), Xiao Yu (MP), Nickolai Zeldovich, and Austin
-Clements.
-
-We are also grateful for the bug reports and patches contributed by Silas
-Boyd-Wickizer, Anton Burtsev, Cody Cutler, Mike CAT, Tej Chajed, eyalz800,
-Nelson Elhage, Saar Ettinger, Alice Ferrazzi, Nathaniel Filardo, Peter
-Froehlich, Yakir Goaron,Shivam Handa, Bryan Henry, Jim Huang, Alexander
-Kapshuk, Anders Kaseorg, kehao95, Wolfgang Keller, Eddie Kohler, Austin
-Liew, Imbar Marinescu, Yandong Mao, Matan Shabtay, Hitoshi Mitake, Carmi
-Merimovich, Mark Morrissey, mtasm, Joel Nider, Greg Price, Ayan Shafqat,
-Eldar Sehayek, Yongming Shen, Cam Tenny, tyfkda, Rafael Ubal, Warren
-Toomey, Stephen Tu, Pablo Ventura, Xi Wang, Keiichi Watanabe, Nicolas
-Wolovick, wxdao, Grant Wu, Jindong Zhang, Icenowy Zheng, and Zou Chang Wei.
-
-The code in the files that constitute xv6 is
-Copyright 2006-2018 Frans Kaashoek, Robert Morris, and Russ Cox.
-
-ERROR REPORTS
-
-We switched our focus to xv6 on RISC-V; see the mit-pdos/xv6-riscv.git
-repository on github.com.
-
-BUILDING AND RUNNING XV6
-
-To build xv6 on an x86 ELF machine (like Linux or FreeBSD), run
-"make". On non-x86 or non-ELF machines (like OS X, even on x86), you
-will need to install a cross-compiler gcc suite capable of producing
-x86 ELF binaries (see https://pdos.csail.mit.edu/6.828/).
-Then run "make TOOLPREFIX=i386-jos-elf-". Now install the QEMU PC
-simulator and run "make qemu".
+# xv6 Shared Memory ImplementationThis project extends the xv6 operating system with support for shared memory between processes using global shared memory objects.## OverviewThe implementation introduces a mechanism that allows multiple processes to communicate by sharing memory regions. Shared memory objects are globally accessible within the system and can be opened, resized, mapped into process address space, and closed through custom system calls.The solution is fully integrated into xv6 and preserves existing system behavior and performance.## Features- Global shared memory objects identified by name- Dynamic allocation and mapping of shared memory- Support for inter-process communication via shared memory- Proper cleanup and lifecycle management- Safe concurrent access handling- Integration with process lifecycle (fork, exit)## Shared Memory Model- Shared memory objects are created and accessed using string identifiers- Objects are global and accessible across unrelated processes- Memory is not allocated during creation, but during truncation- Memory is initialized to zero upon allocation- Once size is set, it cannot be changed### Limits- Maximum 64 shared memory objects in the system- Maximum 16 open objects per process- Maximum size per object: 32 pages## System Calls### shm_open
+int shm_open(char *name);
+- Creates or opens a shared memory object- Returns a descriptor for the object- Returns:  - `>= 0` descriptor on success  - `-1` on failure (creation error or descriptor limit reached)### shm_trunc
+int shm_trunc(int shm_od, int size);
+- Sets the size of a shared memory object- Can only be called once per object- Allocates memory (rounded to page size if needed)- Returns:  - `> 0` actual allocated size  - `-1` on failure or if size is already set### shm_map
+int shm_map(int shm_od, void **va, int flags);
+- Maps the shared memory object into the process virtual address space- `va` points to the mapped region- Flags:  - `O_RDONLY` read-only  - `O_RDWR` read/write- Requirements:  - Object must have defined size  - Object must not already be mapped- Returns:  - `0` on success  - `-1` on failure### shm_close
+int shm_close(int shm_od);
+- Closes a shared memory object descriptor- Unmaps memory if mapped- Deletes object if no processes are using it- Returns:  - `0` on success  - `-1` on failure## Process Behavior- After `fork()`, child processes inherit access to already opened shared memory objects- Mapped memory regions remain mapped after `fork()`- Each process must close shared memory objects explicitly- If not closed manually, cleanup is performed during `exit()`## Memory Mapping- Shared memory is mapped into a dedicated region of virtual address space- Mapping adjusts process memory layout- Separate from standard heap/stack regions## Concurrency Considerations- Shared memory objects are global kernel resources- Proper synchronization is required to prevent race conditions- Allocation and access must be carefully managed## Build and RunClone the repository:
+git clone <your-repo-url>
+cd <repo-name>
+Build and run xv6:
+make qemu
+## TestingA test program (`shmtest`) is provided to demonstrate shared memory usage between processes.Make sure it is included in the build system (e.g. added to the Makefile).## Notes- Memory allocation may exceed requested size due to page alignment- Shared memory must be explicitly mapped before use- Objects are automatically cleaned up when no longer referenced- Error handling must be carefully implemented for all system calls
